@@ -184,7 +184,7 @@ class AuthServiceTest {
             vendedor.setEmail("maria@email.com");
             vendedor.setSenha("senha_criptografada");
             vendedor.setAtivo(true);
-            vendedor.setTentativasLogin(4);
+            vendedor.setTentativasLogin(3);
 
             Mockito.when(vendedorRepository.findByEmail(vendedor.getEmail()))
                     .thenReturn(Optional.of(vendedor));
@@ -197,9 +197,16 @@ class AuthServiceTest {
                     () -> authService.autenticar(
                             vendedor.getEmail(), "SenhaErrada@123"));
 
-            assertEquals(5, vendedor.getTentativasLogin());
-            assertNull(vendedor.getBloqueadoAte());
+            assertEquals(
+                    4,
+                    vendedor.getTentativasLogin(),
+                    "O contador de tentativas deveria ser incrementado de 3 para 4."
+            );
 
+            assertNull(
+                    vendedor.getBloqueadoAte(),
+                    "A conta não deve ser bloqueada antes de atingir cinco tentativas."
+            );
             Mockito.verify(vendedorRepository, Mockito.times(1))
                     .save(vendedor);
         }
