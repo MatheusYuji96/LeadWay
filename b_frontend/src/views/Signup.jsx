@@ -33,13 +33,13 @@ export function Signup() {
           <p>Crie sua conta para começar a organizar suas pré-vendas.</p>
           <ul>
             <li>
-              <Icon name="check" size={14} /> Cadastro em menos de 1 minuto
+              <Icon name="check" size={14} /> Gestão de leads em um só lugar
             </li>
             <li>
-              <Icon name="check" size={14} /> Sem cartão de crédito
+              <Icon name="check" size={14} /> Acompanhamento de oportunidades
             </li>
             <li>
-              <Icon name="check" size={14} /> Ambiente de demonstração incluído
+              <Icon name="check" size={14} /> Organização de atividades e contatos
             </li>
           </ul>
         </div>

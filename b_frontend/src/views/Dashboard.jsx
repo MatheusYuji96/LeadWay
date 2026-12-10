@@ -73,9 +73,11 @@ export function Dashboard() {
       {vm.tab === 'overview' && overview && (
         <div className={styles.content}>
           <div className={styles.statsGrid}>
-            {overview.stats.map((stat) => (
-              <StatCard key={stat.key} {...Object.fromEntries(Object.entries(stat).filter(([key]) => key !== 'key'))} />
-            ))}
+            {overview.stats
+              .filter((stat) => stat.key !== 'appointments') // remove "Compromissos" card from overview
+              .map((stat) => (
+                <StatCard key={stat.key} {...Object.fromEntries(Object.entries(stat).filter(([key]) => key !== 'key'))} />
+              ))}
           </div>
 
           <div className={styles.columns}>
@@ -122,33 +124,6 @@ export function Dashboard() {
             </div>
 
             <aside className={styles.side}>
-              <Panel>
-                <PanelHead
-                  title="Próximos compromissos"
-                  actions={
-                    <Button kind="ghost" size="sm" onClick={() => navigate(paths.agenda)}>
-                      Agenda
-                    </Button>
-                  }
-                />
-                <div className={styles.appointmentList}>
-                  {overview.appointments.length === 0 && (
-                    <p className={styles.emptyText}>Nenhum compromisso futuro encontrado.</p>
-                  )}
-                  {overview.appointments.map((appt) => (
-                    <div className={styles.appointment} key={appt.id}>
-                      <span className={styles.apptTime}>{appt.time}</span>
-                      <div>
-                        <strong>{appt.type}</strong>
-                        <small>{appt.companyName}</small>
-                        <span>{appt.contactName}</span>
-                      </div>
-                      <i className={styles[`dot-${appt.tone}`]} />
-                    </div>
-                  ))}
-                </div>
-              </Panel>
-
               <Panel>
                 <PanelHead title="Atalhos" />
                 <div className={styles.shortcuts}>

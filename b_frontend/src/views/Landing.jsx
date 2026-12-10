@@ -47,15 +47,24 @@ const STEPS = [
 
 export function Landing() {
   const navigate = useNavigate()
+  const smoothScroll = (id) => (event) => {
+    event.preventDefault()
+    const el = document.getElementById(id)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
 
   return (
-    <div className={styles.page}>
+    <div id="inicio" className={styles.page}>
       <header className={styles.header}>
         <Logo />
         <nav className={styles.nav}>
-          <a href="#recursos">Recursos</a>
-          <a href="#como-funciona">Como funciona</a>
-          <a href="#estados">Estados de tela</a>
+          <a href="#inicio" onClick={smoothScroll('inicio')}>Início</a>
+          <a href="#recursos" onClick={smoothScroll('recursos')}>Recursos</a>
+          <a href="#como-funciona" onClick={smoothScroll('como-funciona')}>Como funciona</a>
         </nav>
         <div className={styles.headerActions}>
           <Button onClick={() => navigate(paths.login)}>Entrar</Button>
@@ -79,7 +88,7 @@ export function Landing() {
             Começar agora <Icon name="arrow" />
           </Button>
           <Button size="lg" onClick={() => navigate(paths.login)}>
-            Ver demonstração
+            Já tenho conta
           </Button>
         </div>
         {isMockMode && <small className={styles.heroNote}>Ambiente em modo demonstração com dados de exemplo.</small>}
@@ -128,7 +137,7 @@ export function Landing() {
           <Button kind="primary" onClick={() => navigate(paths.signup)}>
             Criar conta grátis
           </Button>
-          <Button onClick={() => navigate(paths.states)}>Ver estados de tela</Button>
+          
         </div>
       </section>
 

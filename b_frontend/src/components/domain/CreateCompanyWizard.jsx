@@ -336,12 +336,30 @@ export function CreateCompanyWizard({ lead = null, initialStep = 0, saving = fal
         {step === 3 && <div className={styles.form}>
           <p>Contatos vinculados a esta empresa. Você pode cadastrar mais de um contato.</p>
           {contactError && <p role="alert" className={styles.fieldError}>{contactError}</p>}
-          {contacts.map((contact, index) => contact._removed ? null : <div key={contact.id ?? `novo-${index}`} style={{ border: '1px solid #d9e3e8', borderRadius: 10, padding: 16, marginBottom: 12 }}>
-            <div className={styles.grid}><Field label="Nome do contato *" value={contact.nome} error={contactErrors[`${index}.nome`]} onChange={(v) => changeContact(index, 'nome', v)} /><Field label="Cargo *" value={contact.cargo} error={contactErrors[`${index}.cargo`]} onChange={(v) => changeContact(index, 'cargo', v)} /></div>
-            <div className={styles.grid}><Field label="E-mail *" type="email" value={contact.email} error={contactErrors[`${index}.email`]} onChange={(v) => changeContact(index, 'email', v)} /><Field label="WhatsApp *" placeholder="(11) 99999-9999" value={maskPhone(contact.whatsapp)} error={contactErrors[`${index}.whatsapp`]} onChange={(v) => changeContact(index, 'whatsapp', v)} /></div>
-            <SelectField label="Classificação" value={contact.contato} onChange={(v) => changeContact(index, 'contato', v)}><option value="PADRAO">Padrão</option><option value="SECUNDARIO">Secundário</option><option value="PRINCIPAL">Principal</option></SelectField>
-            <Button onClick={() => removeContact(index)}>Remover contato</Button>
-          </div>)}
+          {contacts.map((contact, index) => contact._removed ? null : (
+            <div key={contact.id ?? `novo-${index}`} className={styles.contactCard}>
+              <div className={styles.grid}>
+                <Field label="Nome do contato *" value={contact.nome} error={contactErrors[`${index}.nome`]} onChange={(v) => changeContact(index, 'nome', v)} />
+                <Field label="Cargo *" value={contact.cargo} error={contactErrors[`${index}.cargo`]} onChange={(v) => changeContact(index, 'cargo', v)} />
+              </div>
+              <div className={styles.grid}>
+                <Field label="E-mail *" type="email" value={contact.email} error={contactErrors[`${index}.email`]} onChange={(v) => changeContact(index, 'email', v)} />
+                <Field label="WhatsApp *" placeholder="(11) 99999-9999" value={maskPhone(contact.whatsapp)} error={contactErrors[`${index}.whatsapp`]} onChange={(v) => changeContact(index, 'whatsapp', v)} />
+              </div>
+              <div className={styles.contactActions}>
+                <div className={styles.contactSelectWrap}>
+                  <SelectField label="Classificação" value={contact.contato} onChange={(v) => changeContact(index, 'contato', v)}>
+                    <option value="PADRAO">Padrão</option>
+                    <option value="SECUNDARIO">Secundário</option>
+                    <option value="PRINCIPAL">Principal</option>
+                  </SelectField>
+                </div>
+                <div className={styles.contactRemoveWrap}>
+                  <Button kind="ghost" onClick={() => removeContact(index)}>Remover contato</Button>
+                </div>
+              </div>
+            </div>
+          ))}
           <Button onClick={addContact}>Adicionar contato</Button>
         </div>}
         {step === 4 && <div className={styles.review}>

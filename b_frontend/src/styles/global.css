@@ -41,6 +41,31 @@ body {
   color: var(--ink);
 }
 
+/* Prevent long words or unbroken content from overflowing their flex/grid containers.
+   Apply safe wrapping behavior and ensure flex children can shrink (min-width: 0).
+   This keeps text inside elements that use --surface (#fdfdfd) from bleeding out. */
+.page,
+.main,
+.side,
+.columns,
+.grid,
+.panel,
+.card,
+.summaryCard,
+.companyField,
+.details,
+.tableCard,
+.tableBody,
+.profileCard,
+.contactCard,
+.pad,
+.formBox {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  hyphens: auto;
+}
+
 button,
 input,
 select,
