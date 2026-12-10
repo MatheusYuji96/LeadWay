@@ -4,6 +4,7 @@ import com.leadway.dto.request.CadastroLeadRequestDTO;
 import com.leadway.entity.*;
 import com.leadway.exception.LeadNaoEncontradoException;
 import com.leadway.exception.LeadVazioException;
+import com.leadway.exception.VendedorNaoEncontradoException;
 import com.leadway.mapper.CadastroLeadMapper;
 import com.leadway.repository.*;
 import org.junit.jupiter.api.DisplayName;
@@ -45,11 +46,11 @@ class LeadServiceTest {
     LeadService leadService;
 
     @Nested
-    @DisplayName("")
-    public class listarPorIdTest{
+    @DisplayName("Teste de listagem por Id")
+    public class ListarPorIdTest{
 
         @Test
-        @DisplayName("")
+        @DisplayName("Informar um ID válido deve permitir fazer uma listagem do lead")
         void fazerListagemComIdValidoDeveRetornarCorretamenteTest(){
 
             Lead lead = new Lead();
@@ -63,7 +64,7 @@ class LeadServiceTest {
         }
 
         @Test
-        @DisplayName("")
+        @DisplayName("Informar um ID inválido deve lançar a LeadNaoEncontradoException")
         void listarComIdInvalidoDeveLancarExcecaoTest(){
 
             Lead lead = new Lead();
@@ -77,11 +78,11 @@ class LeadServiceTest {
     }
 
     @Nested
-    @DisplayName("")
-    public class salvarTest{
+    @DisplayName("Teste de cadastro de lead")
+    public class SalvarLeadTest{
 
         @Test
-        @DisplayName("")
+        @DisplayName("Informar dados válidos deve permitir o cadastramento correto do lead")
         void cadastrarComDadosValidosDeveSalvarCorretamenteTest(){
             Vendedor vendedor = new Vendedor();
             vendedor.setId(1);
@@ -111,6 +112,7 @@ class LeadServiceTest {
             requestDTO.setSetorId(2);
             requestDTO.setEtapaId(1);
             requestDTO.setEndereco(enderecoDto);
+
             Lead lead = new Lead();
             lead.setCnpj("30300300000111");
             lead.setEmail("testing@email.com");
@@ -146,18 +148,59 @@ class LeadServiceTest {
         }
 
         @Test
-        @DisplayName("")
+        @DisplayName("Informar um vendedor inexistente deve lançar a VendedorNaoEncontradoException")
         void cadastrarComVendedorInexistenteDeveLancarExcecaoTest(){
 
+            Vendedor vendedor = new Vendedor();
+            vendedor.setId(1);
+            vendedor.setEmail("fulano@email.com");
+            vendedor.setNome("José Alves");
+            vendedor.setCodVendedor("AT-011");
+            vendedor.setAtivo(true);
+
+            CadastroLeadRequestDTO.EnderecoDto enderecoDto = new CadastroLeadRequestDTO.EnderecoDto();
+            enderecoDto.setCep("00000000");
+            enderecoDto.setBairro("Vila José");
+            enderecoDto.setCidade("Álvares Penteado");
+            enderecoDto.setEstado("SP");
+            enderecoDto.setPais("Brasil");
+            enderecoDto.setNumero("100");
+            enderecoDto.setRua("Rua das Flores");
+
+            CadastroLeadRequestDTO requestDTO = new CadastroLeadRequestDTO();
+            requestDTO.setCnpj("30300300000111");
+            requestDTO.setEmail("testing@email.com");
+            requestDTO.setNomeFantasia("EmpresaTeste");
+            requestDTO.setRazaoSocial("Teste LTDA.");
+            requestDTO.setPotencial(2);
+            requestDTO.setVendedorId(1);
+            requestDTO.setSetorId(2);
+            requestDTO.setEtapaId(1);
+            requestDTO.setEndereco(enderecoDto);
+
+            Lead lead = new Lead();
+            lead.setCnpj("30300300000111");
+            lead.setEmail("testing@email.com");
+            lead.setNomeFantasia("EmpresaTeste");
+            lead.setRazaoSocial("Teste LTDA.");
+            lead.setPotencial(2);
+            lead.setVendedor(vendedor);
+
+            Mockito.when(leadRepository.existsByEmailIgnoreCase(requestDTO.getEmail())).thenReturn(false);
+            Mockito.when(leadRepository.existsBycnpj(requestDTO.getCnpj())).thenReturn(false);
+            Mockito.when(cadastroLeadMapper.toEntity(requestDTO)).thenReturn(lead);
+            Mockito.when(vendedorRepository.findById(Mockito.anyInt())).thenReturn(Optional.empty());
+
+            assertThrows(VendedorNaoEncontradoException.class, () -> leadService.salvar(requestDTO));
         }
     }
 
     @Nested
-    @DisplayName("")
+    @DisplayName("Teste de registro de etapa")
     public class registrarEtapaTest{
 
         @Test
-        @DisplayName("")
+        @DisplayName("Registrar uma etapa com lead válido deve lançar o histórico")
         void registrarEtapaComLeadValidoDeveLancarHistoricoTest(){
 
             Etapa etapa = new Etapa();
@@ -171,7 +214,7 @@ class LeadServiceTest {
         }
 
         @Test
-        @DisplayName("")
+        @DisplayName("Tentar registrar uma etapa sem defini-la não deve permitir o salvamento")
         void registrarEtapaSemEtapaNaoDeveSalvarTest(){
             Lead lead = new Lead();
 
