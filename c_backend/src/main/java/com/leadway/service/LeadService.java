@@ -16,10 +16,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Base do feature/teste-all (vendedor opcional, histórico de etapa, prioridade,
- * soft delete) com transferência, log e ViaCep portados do feature/calcom.
- */
 @Service
 public class LeadService {
 
@@ -28,7 +24,7 @@ public class LeadService {
     private final EtapaRepository etapaRepository;
     private final SetorRepository setorRepository;
     private final VendedorRepository vendedorRepository;
-    private final CadastroLeadMapper cadastroLeadMapper = new CadastroLeadMapper();
+    private final CadastroLeadMapper cadastroLeadMapper;
     private final EnderecoRepository enderecoRepository;
     private final LogRepository logRepository;
     private final CepService cepService;
@@ -40,6 +36,7 @@ public class LeadService {
                        EnderecoRepository enderecoRepository,
                        LeadEtapaHistoricoRepository historicoRepository,
                        LogRepository logRepository,
+                       CadastroLeadMapper cadastroLeadMapper,
                        CepService cepService) {
         this.historicoRepository = historicoRepository;
         this.leadRepository = leadRepository;
@@ -48,6 +45,7 @@ public class LeadService {
         this.vendedorRepository = vendedorRepository;
         this.enderecoRepository = enderecoRepository;
         this.logRepository = logRepository;
+        this.cadastroLeadMapper = cadastroLeadMapper;
         this.cepService = cepService;
     }
 
@@ -59,13 +57,11 @@ public class LeadService {
         return leadRepository.findByFiltros(termo, vendedorId, fase);
     }
 
-    /** Mantido para LeadDetalheService (feature/calcom). */
     public Lead listarId(Integer id) {
         return leadRepository.findById(id)
                 .orElseThrow(() -> new LeadNaoEncontradoException("Lead não consta nos registros"));
     }
 
-    /** feature/calcom: transferência com log, agora autorizada no controller. */
     @Transactional
     public void transferir(Integer leadId, TransferirLeadRequestDTO dto) {
         Lead lead = listarId(leadId);
@@ -130,7 +126,6 @@ public class LeadService {
         if (dto.getEndereco() == null)
             throw new EnderecoObrigatorioException("Endereço incompleto. Preencha-o corretamente");
 
-        // feature/calcom: enriquecimento ViaCep, preservando o que o cliente informou.
         CadastroLeadRequestDTO.EnderecoDto enderecoDto = dto.getEndereco();
         String cepNormal = cepService.normalizar(enderecoDto.getCep());
         enderecoDto.setCep(cepNormal);
@@ -201,7 +196,6 @@ public class LeadService {
                 if (enderecoDto.getBairro() == null) endereco.setBairro(cepInfo.getBairro());
                 if (enderecoDto.getCidade() == null) endereco.setCidade(cepInfo.getCidade());
                 if (enderecoDto.getEstado() == null) endereco.setEstado(cepInfo.getEstado());
-                // AtualizarLeadRequestDTO.EnderecoDto não expõe pais: preserva o valor já cadastrado.
                 if (endereco.getPais() == null) endereco.setPais(cepInfo.getPais());
             }
             if (enderecoDto.getRua() != null) endereco.setRua(enderecoDto.getRua());
@@ -231,7 +225,6 @@ public class LeadService {
         return leadRepository.save(lead);
     }
 
-    /** Última entrada registrada na etapa atual. Não inventa datas para históricos ausentes. */
     public LocalDateTime obterEntradaEtapaAtual(Integer leadId) {
         Lead lead = listarId(leadId);
         if (lead.getEtapa() == null) return null;
@@ -241,7 +234,6 @@ public class LeadService {
                 .orElse(null);
     }
 
-    /** Único dono da escrita do histórico de etapa (compartilhado com InteracaoService). */
     public void registrarEtapa(Lead lead) {
         if (lead.getEtapa() == null) return;
         LeadEtapaHistorico historico = new LeadEtapaHistorico();
