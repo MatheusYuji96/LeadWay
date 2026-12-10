@@ -41,7 +41,7 @@ public class VendedorMapper {
         dto.setTelefone(vendedor.getTelefone());
         dto.setCodVendedor(vendedor.getCodVendedor());
         dto.setRegiao(vendedor.getRegiao());
-        dto.setLider(null); // Evita serializar a árvore JPA e dados sensíveis do líder.
+        dto.setLider(null);
         dto.setLiderId(vendedor.getLider() == null ? null : vendedor.getLider().getId());
         dto.setCargo(vendedor.getCargo() == null ? null : vendedor.getCargo().getNome());
         dto.setAtivo(vendedor.getAtivo());

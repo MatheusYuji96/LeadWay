@@ -29,7 +29,7 @@ public class CadenciaMapper {
 
         CadenciaResponseDTO dto = new CadenciaResponseDTO();
         dto.setId(cadencia.getId());
-        // feature/teste-all trocou os enums de cadência por String: não existe mais .name().
+
         dto.setStatus(cadencia.getStatus());
         dto.setFrequencia(cadencia.getFrequencia());
         dto.setIntervaloDias(cadencia.getIntervaloDias());
