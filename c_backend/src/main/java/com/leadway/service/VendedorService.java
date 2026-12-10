@@ -9,6 +9,8 @@ import com.leadway.exception.EmailJaCadastradoException;
 import com.leadway.exception.SenhasDiferentesException;
 import com.leadway.exception.VendedorNaoEncontradoException;
 import com.leadway.mapper.VendedorMapper;
+import com.leadway.repository.CargoRepository;
+import com.leadway.repository.LeadRepository;
 import com.leadway.repository.VendedorRepository;
 import org.springframework.stereotype.Service;
 
@@ -20,16 +22,16 @@ public class VendedorService {
 
     private final VendedorRepository vendedorRepository;
     private final PasswordHashService passwordHash;
-    private final com.leadway.repository.CargoRepository cargos;
-    private final com.leadway.repository.LeadRepository leads;
+    private final CargoRepository cargoRepository;
+    private final LeadRepository leadRepository;
 
     public VendedorService(VendedorRepository vendedorRepository,
-                           com.leadway.repository.CargoRepository cargos,
-                           com.leadway.repository.LeadRepository leads, PasswordHashService passwordHash) {
+                           CargoRepository cargoRepository,
+                           LeadRepository leadRepository, PasswordHashService passwordHash) {
         this.passwordHash = passwordHash;
         this.vendedorRepository = vendedorRepository;
-        this.cargos = cargos;
-        this.leads = leads;
+        this.cargoRepository = cargoRepository;
+        this.leadRepository = leadRepository;
     }
 
     public List<Vendedor> listarPorFiltro(String termo){
@@ -51,7 +53,7 @@ public class VendedorService {
         vendedor.setLider(liderRegistrado);
         }
         String cargoNome = dto.getCargo() == null ? "VENDEDOR" : dto.getCargo();
-        vendedor.setCargo(cargos.findByNome(cargoNome).orElseThrow(() ->
+        vendedor.setCargo(cargoRepository.findByNome(cargoNome).orElseThrow(() ->
             new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Cargo inválido")));
         if (vendedor.getSenha()==null || !vendedor.getSenha().matches("^(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,}$")) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Senha inválida");
         vendedor.setSenha(passwordHash.hash(vendedor.getSenha()));
@@ -68,7 +70,7 @@ public class VendedorService {
         }
         Vendedor vendedor = vendedorOpt.get();
         vendedor.setId(id);
-        if (dto.getCargo() != null) vendedor.setCargo(cargos.findByNome(dto.getCargo()).orElseThrow(() ->
+        if (dto.getCargo() != null) vendedor.setCargo(cargoRepository.findByNome(dto.getCargo()).orElseThrow(() ->
             new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Cargo inexistente")));
         if (dto.getNome() != null) vendedor.setNome(dto.getNome());
         if (dto.getCodVendedor() != null) vendedor.setCodVendedor(dto.getCodVendedor());
@@ -104,10 +106,6 @@ public class VendedorService {
         return vendedorLocalizado;
     }
 
-    /**
-     * feature/calcom: troca de senha preservada, mas comparando o hash PBKDF2 do
-     * feature/teste-all em vez de texto puro (PasswordHashService.verify).
-     */
     public void atualizarPasswd(AtualizarSenhaRequestDTO dto, Integer id){
         Vendedor vendedor = buscar(id);
         if (!passwordHash.verify(dto.getSenhaAtual(), vendedor.getSenha())){
@@ -121,7 +119,7 @@ public class VendedorService {
         if (!vendedorRepository.existsById(id)){
             throw new VendedorNaoEncontradoException("Vendedor não consta nos registros");
         }
-        if (leads.existsByVendedor_Id(id)) throw new org.springframework.web.server.ResponseStatusException(
+        if (leadRepository.existsByVendedor_Id(id)) throw new org.springframework.web.server.ResponseStatusException(
             org.springframework.http.HttpStatus.CONFLICT, "Funcionário possui Leads vinculados");
         if (vendedorRepository.existsByLider_Id(id)) throw new org.springframework.web.server.ResponseStatusException(
             org.springframework.http.HttpStatus.CONFLICT, "Transfira os subordinados antes de excluir");
