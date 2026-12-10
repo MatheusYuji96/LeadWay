@@ -29,8 +29,9 @@ public class CadenciaMapper {
 
         CadenciaResponseDTO dto = new CadenciaResponseDTO();
         dto.setId(cadencia.getId());
-        dto.setStatus(cadencia.getStatus() == null ? null : cadencia.getStatus().name());
-        dto.setFrequencia(cadencia.getFrequencia() == null ? null : cadencia.getFrequencia().name());
+
+        dto.setStatus(cadencia.getStatus());
+        dto.setFrequencia(cadencia.getFrequencia());
         dto.setIntervaloDias(cadencia.getIntervaloDias());
         dto.setDataInicio(cadencia.getDataInicio() == null ? null : cadencia.getDataInicio().toString());
         dto.setDataFim(cadencia.getDataFim() == null ? null : cadencia.getDataFim().toString());
