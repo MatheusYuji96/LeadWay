@@ -58,6 +58,14 @@
   align-items: start;
 }
 
+.columnsSingle {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+
 .evolution {
   padding: 16px;
 }
@@ -139,6 +147,38 @@
   border: 1px solid var(--wire-line);
   border-radius: var(--radius);
   overflow: hidden;
+}
+
+/* Custom header styling for the "Empresas vinculadas" panel to keep
+   subtitle compact and visually balanced with the page's UX */
+.tableHead p {
+  font-size: 12px;
+  margin-top: 4px;
+  color: var(--muted);
+  margin-bottom: 0;
+}
+
+/* Body wrapper to give consistent padding between the header and the table
+   and to maintain visual proportion on the page. */
+.tableBody {
+  /* Use zero top padding because Panel already provides standard padding;
+     keep small side/bottom padding to visually separate the table content. */
+  padding: 0 0 16px;
+}
+
+/* Subtitle with icon and compact spacing */
+.tableSubtitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tableSubtitle strong {
+  color: var(--ink);
+  font-weight: 700;
+  margin-right: 4px;
 }
 
 @media (max-width: 1000px) {

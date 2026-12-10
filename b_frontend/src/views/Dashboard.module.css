@@ -10,7 +10,10 @@
 
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Use a responsive grid that balances available stat cards.
+     When there are 3 cards (after removing 'appointments'), they will
+     expand evenly while still being responsive on smaller screens. */
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
 }
 
@@ -253,7 +256,10 @@
 
 .perfRow {
   display: grid;
-  grid-template-columns: 90px minmax(120px, 1fr) 110px 110px 90px;
+  /* Make the metric columns flexible so they shrink/grow with available space.
+     The primary name column keeps a fixed affordance while the three metric
+     columns share remaining space. */
+  grid-template-columns: 90px minmax(120px, 1fr) repeat(3, minmax(80px, 1fr));
   gap: 12px;
   align-items: center;
   padding: 12px 0;
@@ -368,8 +374,9 @@
     grid-template-columns: 1fr;
   }
 
+  /* Reduce perfRow columns on medium screens and hide less important metrics */
   .perfRow {
-    grid-template-columns: 80px 1fr 90px;
+    grid-template-columns: 80px minmax(100px, 1fr) 90px;
   }
 
   .perfRow span:nth-child(4),
@@ -385,5 +392,18 @@
 
   .statsGrid {
     grid-template-columns: 1fr;
+  }
+
+  /* Stack perfRow to two columns on small screens and hide numeric summaries */
+  .perfRow {
+    grid-template-columns: 56px 1fr;
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .perfRow span:nth-child(3),
+  .perfRow span:nth-child(4),
+  .perfRow span:nth-child(5) {
+    display: none;
   }
 }

@@ -14,6 +14,7 @@ import { FunnelCard } from '@/components/domain/FunnelCard'
 import { LeadCadencePanel } from '@/components/domain/LeadCadencePanel'
 import { CommercialProcessModal } from '@/components/domain/CommercialProcessModal'
 import { ConfirmActionModal } from '@/components/common/ConfirmActionModal'
+import ConfirmDeactivateModal from '@/components/common/ConfirmDeactivateModal'
 import { NewNoteModal } from '@/components/domain/NewNoteModal'
 import { OwnerCard } from '@/components/domain/OwnerCard'
 import { Timeline } from '@/components/domain/Timeline'
@@ -53,6 +54,7 @@ export function LeadDetail() {
   const [editOpen, setEditOpen] = useState(false)
   const [commercialMode, setCommercialMode] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deactivateOpen, setDeactivateOpen] = useState(false)
   const [editingContact, setEditingContact] = useState(null)
   const [editStartStep, setEditStartStep] = useState(0)
   const openEdit = (step = 0) => { setEditStartStep(step); setEditOpen(true) }
@@ -66,7 +68,23 @@ export function LeadDetail() {
     const interaction = vm.timeline.find(item => String(item.id) === String(id))
     setDeleteTarget({ title: 'Excluir interação?', description: `A interação “${interaction?.title ?? 'selecionada'}” será removida do histórico. Esta ação não poderá ser desfeita.`, action: () => vm.deleteInteraction(id) })
   }
-  const history = (full = false) => <Panel><PanelHead title={full ? 'Histórico de interações' : 'Últimas interações'} subtitle={full ? 'Todas as interações registradas em ordem cronológica' : 'Movimentações recentes deste relacionamento'} actions={<div className={styles.panelActions}>{!full && <Button size="sm" onClick={() => setTab('history')}>Ver histórico completo</Button>}<Button size="sm" kind="primary" onClick={() => setNoteOpen(true)}>Nova interação</Button></div>} /><div className={styles.timeline}><Timeline items={full ? vm.timeline : vm.timeline.slice(0, 3)} extended onDelete={confirmDeleteInteraction} /></div></Panel>
+  const history = (full = false) => (
+    <Panel className={full ? styles.companyPanel : ''}>
+      <PanelHead
+        title={full ? 'Histórico de interações' : 'Últimas interações'}
+        subtitle={full ? 'Todas as interações registradas em ordem cronológica' : 'Movimentações recentes deste relacionamento'}
+        actions={(
+          <div className={styles.panelActions}>
+            {!full && <Button size="sm" onClick={() => setTab('history')}>Ver histórico completo</Button>}
+            <Button size="sm" kind="primary" onClick={() => setNoteOpen(true)}>Nova interação</Button>
+          </div>
+        )}
+      />
+      <div className={styles.timeline}>
+        <Timeline items={full ? vm.timeline : vm.timeline.slice(0, 3)} extended onDelete={confirmDeleteInteraction} />
+      </div>
+    </Panel>
+  )
   const owner = <div className={styles.ownerWrap}>{vm.owner ? <OwnerCard owner={vm.owner} lead={lead} onChange={() => setTransferOpen(true)} /> : <Panel><PanelHead title="Responsável" /><p className={styles.pad}>Nenhum vendedor atribuído.</p></Panel>}</div>
   return <div className={styles.page}>
     <Breadcrumb items={[{ label: 'Leads', to: paths.leads }, { label: lead.name }]} onNavigate={navigate} />
@@ -76,7 +94,7 @@ export function LeadDetail() {
         <p>CNPJ {formatCnpj(lead.cnpj)} • {lead.segment || 'Setor não informado'}</p>
         <p>Potencial do lead <span className={styles.stars}>{stars.filled}<i>{stars.empty}</i></span></p>
       </div>
-      <div className={styles.headerActions}><Button onClick={() => setTransferOpen(true)}>Transferir responsável</Button><Button kind="primary" onClick={() => openEdit(0)}>Editar empresa</Button><Button onClick={() => setDeleteTarget({ title: "Desativar lead?", description: "O lead será desativado e deixará de aparecer nas carteiras ativas. Esta ação não exclui o histórico.", confirmLabel: "Desativar lead", action: async () => { await leadsService.delete(leadId); navigate(paths.leads) } })} disabled={lead.ativo === false}>Desativar lead</Button></div>
+      <div className={styles.headerActions}><Button onClick={() => setTransferOpen(true)}>Transferir responsável</Button><Button kind="primary" onClick={() => openEdit(0)}>Editar empresa</Button><Button onClick={() => setDeactivateOpen(true)} disabled={lead.ativo === false}>Desativar lead</Button></div>
     </header>
     {vm.actionError && <ErrorState message={vm.actionError} />}
     <nav className={styles.tabs} aria-label="Seções da empresa">{tabs.map(([id,label,icon]) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} className={tab === id ? styles.tabActive : styles.tab} onClick={() => setTab(id)}><Icon name={icon} size={16}/>{label}{id === 'contacts' && <span className={styles.tabCount}>{vm.contacts.length}</span>}</button>)}</nav>
@@ -106,6 +124,7 @@ export function LeadDetail() {
     {tab === 'sales' && <div className={styles.commercialGrid}><FunnelCard large funnel={vm.funnel} lead={lead} owner={vm.owner} onUpdateStage={() => setCommercialMode("funnel")} /><LeadCadencePanel leadId={leadId} contacts={vm.contacts} onConfigure={() => setCommercialMode("cadence")} /></div>}
     {commercialMode && <CommercialProcessModal mode={commercialMode} lead={lead} leadId={leadId} contacts={vm.contacts} owner={vm.owner} onClose={() => setCommercialMode(null)} onStageUpdate={vm.update} onSaved={vm.reload} />}
     {deleteTarget && <ConfirmActionModal title={deleteTarget.title} description={deleteTarget.description} confirmLabel={deleteTarget.confirmLabel} onClose={() => setDeleteTarget(null)} onConfirm={deleteTarget.action} />}
+    {deactivateOpen && <ConfirmDeactivateModal title="Desativar lead?" description="O lead será desativado e deixará de aparecer nas carteiras ativas. Esta ação não exclui o histórico." confirmLabel="Desativar lead" onClose={() => setDeactivateOpen(false)} onConfirm={async (reason) => { await vm.update({ ativo: false, motivoPerda: reason }); navigate(paths.leads) }} />}
     {editingContact && <EditContactModal contact={editingContact} saving={vm.saving} onClose={() => setEditingContact(null)} onSave={vm.updateContact} />}
     {noteOpen && <NewNoteModal leadName={lead.name} contacts={vm.contacts} saving={vm.saving} error={vm.actionError} onClose={() => setNoteOpen(false)} onSubmit={vm.addNote} />}
     {transferOpen && <TransferModal lead={lead} saving={vm.saving} error={vm.actionError} onClose={() => setTransferOpen(false)} onConfirm={vm.transfer} />}

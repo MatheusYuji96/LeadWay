@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '@/components/common/Avatar'
 import { Badge } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
+import { Icon } from '@/components/common/Icon'
 import { ErrorState, InlineMessage, Skeleton } from '@/components/common/Feedback'
 import { Breadcrumb } from '@/components/common/PagePrimitives'
 import { Panel, PanelHead } from '@/components/common/Panel'
@@ -82,12 +83,7 @@ export function RepDetail() {
         <StatCard label="Leads ativos" value={vm.leads.filter(l => l.ativo !== false && l.active !== false && l.ativo !== 0).length} icon="trending-up" />
       </div>
 
-      <div className={styles.columns}>
-        <Panel>
-          <PanelHead title="Evolução do funcionário" subtitle="Atividades registradas" />
-          <div className={styles.emptyChart}>O histórico mensal de atividades não está disponível na API atual. Nenhum dado fictício é exibido.</div>
-        </Panel>
-
+      <div className={styles.columnsSingle}>
         <Panel>
           <PanelHead title="Informações" />
           <div className={styles.summary}>
@@ -115,10 +111,22 @@ export function RepDetail() {
         </Panel>
       </div>
 
-      <div className={styles.tableCard}>
-        <PanelHead title="Empresas vinculadas" subtitle={`${vm.leads.length} empresa(s) na carteira`} actions={<Button onClick={() => navigate(paths.leads)}>Ver carteira completa</Button>} />
-        <LeadTable items={vm.leads} loading={false} error={null} compact />
-      </div>
+      <Panel className={styles.tableCard}>
+        <PanelHead
+          className={styles.tableHead}
+          title="Empresas vinculadas"
+          subtitle={(
+            <span className={styles.tableSubtitle}>
+              <Icon name="building" size={14} />
+              <span><strong>{vm.leads.length}</strong> empresa(s) na carteira</span>
+            </span>
+          )}
+          actions={<Button onClick={() => navigate(paths.leads)}>Ver carteira completa</Button>}
+        />
+        <div className={styles.tableBody}>
+          <LeadTable items={vm.leads} loading={false} error={null} compact />
+        </div>
+      </Panel>
     </div>
   )
 }

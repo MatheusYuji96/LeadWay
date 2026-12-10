@@ -4,7 +4,7 @@ import { Panel, PanelHead } from '@/components/common/Panel'
 import { Button } from '@/components/common/Button'
 import { useLeadCadencesViewModel } from '@/viewmodels/useLeadCadencesViewModel'
 import styles from './LeadCadencePanel.module.css'
-const blank = { contatoId: '', frequencia: 'SEMANAL', intervaloDias: '', dataInicio: '', dataFim: '', status: 'ATIVA' }
+const blank = { contatoId: '', frequencia: 'SEMANAL', dataInicio: '', dataFim: '', status: 'ATIVA' }
 const frequencies = ['DIARIA', 'SEMANAL', 'QUINZENAL', 'MENSAL', 'PERSONALIZADA']
 const statuses = ['ATIVA', 'PAUSADA', 'CONCLUIDA', 'CANCELADA']
 export function LeadCadencePanel({ leadId, contacts = [], onConfigure }) {
@@ -22,7 +22,7 @@ export function LeadCadencePanel({ leadId, contacts = [], onConfigure }) {
   const [id, setId] = useState(null)
   const [form, setForm] = useState(blank)
   const change = (key, value) => setForm(prev => ({ ...prev, [key]: value }))
-  const open = item => { setFormError(''); setId(item?.id ?? null); setForm(item ? { contatoId: item.contatoId ?? '', frequencia: item.frequencia, intervaloDias: item.intervaloDias ?? '', dataInicio: item.dataInicio?.slice(0, 16) ?? '', dataFim: item.dataFim?.slice(0, 16) ?? '', status: item.status } : { ...blank }); setEditing(true) }
+  const open = item => { setFormError(''); setId(item?.id ?? null); setForm(item ? { contatoId: item.contatoId ?? '', frequencia: item.frequencia, dataInicio: item.dataInicio?.slice(0, 16) ?? '', dataFim: item.dataFim?.slice(0, 16) ?? '', status: item.status } : { ...blank }); setEditing(true) }
   const submit = async event => { event.preventDefault(); if (form.dataInicio && form.dataFim && form.dataFim < form.dataInicio) { setFormError('A data de fim não pode ser anterior à data de início.'); return }; setFormError(''); if (await vm.save(id, form)) setEditing(false) }
   const [formError, setFormError] = useState('')
   return <Panel className={styles.panel}>
@@ -32,7 +32,7 @@ export function LeadCadencePanel({ leadId, contacts = [], onConfigure }) {
       {vm.error && <p role="alert" className={styles.error}>{vm.error}</p>}
       {!vm.loading && vm.items.length === 0 && <p>Nenhuma cadência cadastrada para este Lead.</p>}
       {selected && <div className={styles.overview}>
-        <div className={styles.topline}><div className={styles.badges}><span className={`${styles.badge} ${styles[progress.key]}`}>{progress.label}</span><span className={`${styles.badge} ${styles[`STATUS_${selected.status}`] ?? styles.UNTRACKED}`}>{({ ATIVA: "Ativa", PAUSADA: "Pausada", CONCLUIDA: "Concluída", CANCELADA: "Cancelada" })[selected.status] ?? selected.status}</span></div><Button size="sm" onClick={() => open(selected)}>Editar</Button></div>
+        <div className={styles.topline}><div className={styles.badges}><span className={`${styles.badge} ${styles[progress.key]}`}>{progress.label}</span><span className={`${styles.badge} ${styles[`STATUS_${selected.status}`] ?? styles.UNTRACKED}`}>{({ ATIVA: "Ativa", PAUSADA: "Pausada", CONCLUIDA: "Concluída", CANCELADA: "Cancelada" })[selected.status] ?? selected.status}</span></div><Button size="sm" onClick={() => onConfigure ? onConfigure() : open(selected)}>Editar</Button></div>
         <div className={styles.infoLine}><span>Data de registro da cadência</span><strong>{selected.criadoEm ? new Date(selected.criadoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</strong></div>
         <div className={styles.track} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.progress)} aria-label="Tempo decorrido da cadência"><div className={styles.fill} style={{width: `${progress.progress}%`}} /></div>
         <div className={styles.infoLine}><span>Tempo restante da cadência</span><strong className={styles.remaining}>{progress.remaining}</strong></div>
@@ -42,7 +42,7 @@ export function LeadCadencePanel({ leadId, contacts = [], onConfigure }) {
       {editing && <form className={styles.form} onSubmit={submit}>
         <h3>{id ? 'Editar cadência' : 'Nova cadência'}</h3>
         <label>Frequência<select value={form.frequencia} onChange={e => change('frequencia', e.target.value)}>{frequencies.map(v => <option key={v} value={v}>{v}</option>)}</select></label>
-        {form.frequencia === 'PERSONALIZADA' && <label>Intervalo em dias<input type="number" min="1" required value={form.intervaloDias} onChange={e => change('intervaloDias', e.target.value)} /></label>}
+        {/* intervaloDias removed — field deprecated */}
         <label>Contato (opcional)<select value={form.contatoId} onChange={e => change('contatoId', e.target.value)}><option value="">Sem contato específico</option>{contacts.map(c => <option key={c.id} value={c.id}>{c.name ?? c.nome}</option>)}</select></label>
         <label>Data de início<input type="datetime-local" value={form.dataInicio} onChange={e => change('dataInicio', e.target.value)} /></label>
         <label>Data de fim<input type="datetime-local" value={form.dataFim} onChange={e => change('dataFim', e.target.value)} /></label>

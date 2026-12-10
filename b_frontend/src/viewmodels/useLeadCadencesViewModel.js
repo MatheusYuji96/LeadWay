@@ -18,8 +18,16 @@ export function useLeadCadencesViewModel(leadId) {
   const save = async (id, form) => {
     setSaving(true); setError('')
     try {
+      const computeIntervalDays = (start, end) => {
+        if (!start || !end) return null
+        const s = new Date(start)
+        const e = new Date(end)
+        const diff = e.getTime() - s.getTime()
+        if (diff <= 0) return null
+        return Math.max(1, Math.ceil(diff / 86400000))
+      }
       const data = { ...form, leadId: Number(leadId), contatoId: form.contatoId ? Number(form.contatoId) : null,
-        intervaloDias: form.frequencia === 'PERSONALIZADA' ? Number(form.intervaloDias) : null,
+        intervaloDias: form.frequencia === 'PERSONALIZADA' ? computeIntervalDays(form.dataInicio, form.dataFim) : null,
         dataInicio: form.dataInicio || null, dataFim: form.dataFim || null, responsavelId: form.responsavelId ? Number(form.responsavelId) : null }
       if (id) await cadencesService.update(id, data)
       else await cadencesService.create(data)

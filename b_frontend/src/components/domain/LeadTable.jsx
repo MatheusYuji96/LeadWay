@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ConfirmActionModal } from '@/components/common/ConfirmActionModal'
+import ConfirmDeactivateModal from '@/components/common/ConfirmDeactivateModal'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/common/Badge'
 import { Button } from '@/components/common/Button'
@@ -14,6 +15,7 @@ import styles from './LeadTable.module.css'
 export function LeadTable({ items, loading, error, compact = false, onRetry, onClearFilters, onDeleted }) {
   const navigate = useNavigate()
   const [deleteId, setDeleteId] = useState(null)
+  const [deactivateId, setDeactivateId] = useState(null)
 
   if (loading) return <Skeleton lines={4} />
   if (error) return <ErrorState message={error} onRetry={onRetry} />
@@ -32,9 +34,11 @@ export function LeadTable({ items, loading, error, compact = false, onRetry, onC
 
   const handleDelete = async (e, leadId) => {
     e.stopPropagation()
-    setDeleteId(leadId)
+    // Open deactivate modal instead of immediate delete
+    setDeactivateId(leadId)
   }
 
+  // kept for compatibility: confirm delete via hard remove (used nowhere after change)
   const confirmDelete = async () => {
     const leadId = deleteId
     try {
@@ -48,6 +52,22 @@ export function LeadTable({ items, loading, error, compact = false, onRetry, onC
       }
     } catch (err) {
       throw new Error(err?.message || 'Não foi possível excluir o lead.')
+    }
+  }
+
+  const confirmDeactivate = async (reason) => {
+    const leadId = deactivateId
+    try {
+      await leadsService.update(leadId, { ativo: false, motivoPerda: reason })
+      window.dispatchEvent(new Event('leadway:leads-changed'))
+      setDeactivateId(null)
+      if (typeof onDeleted === 'function') {
+        onDeleted(leadId)
+      } else if (typeof onRetry === 'function') {
+        onRetry()
+      }
+    } catch (err) {
+      throw new Error(err?.message || 'Não foi possível desativar o lead.')
     }
   }
 
@@ -97,8 +117,8 @@ export function LeadTable({ items, loading, error, compact = false, onRetry, onC
                 {lead.id != null && <Button
                   kind="ghost"
                   size="sm"
-                  aria-label="Excluir lead"
-                  title="Excluir lead"
+                  aria-label="Desativar lead"
+                  title="Desativar lead"
                   onClick={(e) => handleDelete(e, lead.id)}
                 >
                   <Icon name="trash" size={16} />
@@ -110,6 +130,7 @@ export function LeadTable({ items, loading, error, compact = false, onRetry, onC
       </div>
     </div>
     {deleteId != null && <ConfirmActionModal title="Excluir lead?" description="O registro será removido. Esta ação não poderá ser desfeita." onClose={() => setDeleteId(null)} onConfirm={confirmDelete} />}
+    {deactivateId != null && <ConfirmDeactivateModal title="Desativar lead?" description="O lead será desativado e deixará de aparecer nas carteiras ativas. Esta ação não exclui o histórico." confirmLabel="Desativar lead" onClose={() => setDeactivateId(null)} onConfirm={confirmDeactivate} />}
     </>
   )
 }
