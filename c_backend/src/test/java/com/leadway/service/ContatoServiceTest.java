@@ -1,9 +1,11 @@
 package com.leadway.service;
 
+import com.leadway.dto.request.AtualizarContatoRequestDTO;
 import com.leadway.dto.request.ContatoRequestDTO;
 import com.leadway.entity.Cargo;
 import com.leadway.entity.Contato;
 import com.leadway.entity.Lead;
+import com.leadway.exception.ContatoNaoExistenteException;
 import com.leadway.exception.EmailJaCadastradoException;
 import com.leadway.mapper.ContatoMapper;
 import com.leadway.repository.ContatoRepository;
@@ -74,7 +76,144 @@ class ContatoServiceTest {
             assertThrows(EmailJaCadastradoException.class, () -> contatoService.salvar(dto));
             Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any());
         }
-
     }
 
+    @Nested
+    @DisplayName("Teste de renovação de dados do contato")
+    public class RenovarContatoTest {
+
+        @Test
+        @DisplayName("Quando informar dados válidos, deve atualizar o contato corretamente")
+        void informarDadosValidosDeveAtualizarCorretamenteTest() {
+
+            Integer id = 3;
+            Integer leadId = 2;
+
+            Lead lead = new Lead();
+            lead.setId(leadId);
+            lead.setAtivo(true);
+
+            Contato contato = new Contato();
+            contato.setLead(lead);
+            contato.setEmail("antigo@email.com");
+            contato.setCargo("ANALISTA");
+            contato.setWhatsapp("11555555555");
+            contato.setAtivo(true);
+
+            AtualizarContatoRequestDTO dto = new AtualizarContatoRequestDTO();
+            dto.setEmail("novo@email.com");
+            dto.setCargo("VENDEDOR");
+            dto.setWhatsapp("11666666666");
+            dto.setAtivo(false);
+
+            Mockito.when(contatoRepository.findById(id)).thenReturn(Optional.of(contato));
+            Mockito.when(contatoRepository.existsByEmailIgnoreCase("novo@email.com")).thenReturn(false);
+            Mockito.when(contatoRepository.save(Mockito.any(Contato.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
+
+            Contato atualizado = contatoService.renovar(leadId, id, dto);
+
+            assertNotNull(atualizado);
+            assertEquals("novo@email.com", atualizado.getEmail());
+            assertEquals("VENDEDOR", atualizado.getCargo());
+            assertEquals("11666666666", atualizado.getWhatsapp());
+            assertFalse(atualizado.getAtivo());
+            assertEquals(leadId, atualizado.getLead().getId());
+
+            Mockito.verify(contatoRepository).save(contato);
+        }
+
+        @Test
+        @DisplayName("Informar ID de contato inexistente deve lançar ContatoNaoEncontradoException")
+        void informarIDdeContatoInexistenteDeveLancarExcecaoTest(){
+
+            Integer id = 3;
+            Integer leadId = 2;
+            AtualizarContatoRequestDTO dto = new AtualizarContatoRequestDTO();
+            Contato contato = new Contato();
+
+            Mockito.when(contatoRepository.findById(id)).thenReturn(Optional.empty());
+
+            assertThrows(ContatoNaoExistenteException.class, () -> contatoService.renovar(leadId, id, dto));
+            Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any());
+        }
+    }
+
+    @Nested
+    @DisplayName("Testes para atualização do lead do contato")
+    public class AtualizarLeadContatoTest{
+
+        @Test
+        @DisplayName("Informar um novo ID válido de lead deve permitir atualizar o dado de lead do contato")
+        void informarNovoIDdeLeadValidoDeveAtualizarCorretamenteTest(){
+
+            Lead leadAntigo = new Lead();
+            leadAntigo.setId(3);
+
+            Integer contatoId = 2;
+            Contato contato = new Contato();
+            contato.setLead(leadAntigo);
+
+            Integer leadId = 4;
+            Lead leadNovo = new Lead();
+            leadNovo.setId(leadId);
+
+            Mockito.when(contatoRepository.findById(contatoId)).thenReturn(Optional.of(contato));
+            Mockito.when(leadRepository.findById(leadId)).thenReturn(Optional.of(leadNovo));
+            Mockito.when(contatoRepository.save(Mockito.any(Contato.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            Contato atualizado = contatoService.renovarLead(contatoId, leadId);
+
+            assertSame(leadNovo, atualizado.getLead());
+            assertEquals(leadId, atualizado.getLead().getId());
+
+            Mockito.verify(leadRepository).findById(leadId);
+            Mockito.verify(contatoRepository).save(contato);
+        }
+
+        @Test
+        @DisplayName("")
+        void informarIDdeContatoInexistenteDeveLancarExcecaoTest(){
+
+            Integer id = 4;
+            Integer leadId = 2;
+
+            Mockito.when(contatoRepository.findById(id)).thenReturn(Optional.empty());
+
+            assertThrows(ContatoNaoExistenteException.class, () -> contatoService.renovarLead(4, 2));
+
+            Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any());
+        }
+
+        @Nested
+        @DisplayName("Testes de apagamento de contato")
+        public class ApagarContatoTest {
+
+            @Test
+            @DisplayName("Fornecer ID de um contato existente deve permitir sua exclusão")
+            void fornecerIDValidoDevePermitirApagarCorretamenteTest() {
+
+                Integer id = 1;
+
+                Mockito.when(contatoRepository.existsById(id)).thenReturn(true);
+                Mockito.doNothing().when(contatoRepository).deleteById(id);
+
+                contatoService.apagar(id);
+
+                Mockito.verify(contatoRepository, Mockito.times(1)).existsById(id);
+            }
+
+            @Test
+            @DisplayName("Informar ID de contato inexistente deve lançar ContatoNaoExistenteException")
+            void informarIDdeContatoInexistenteDeveLancarContatoNaoExistenteExceptionTest(){
+
+                Integer id = 7;
+
+                Mockito.when(contatoRepository.existsById(id)).thenReturn(false);
+
+                assertThrows(ContatoNaoExistenteException.class, () -> contatoService.apagar(id));
+                Mockito.verify(contatoRepository, Mockito.never()).deleteById(id);
+            }
+        }
+    }
 }

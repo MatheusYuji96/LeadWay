@@ -96,7 +96,7 @@ public class ContatoService {
         }
         Lead lead = leadOpt.get();
         contato.setLead(lead);
-        return contato;
+        return contatoRepository.save(contato);
     }
 
     public void apagar(Integer id){
