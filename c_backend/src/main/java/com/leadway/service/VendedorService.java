@@ -104,10 +104,6 @@ public class VendedorService {
         return vendedorLocalizado;
     }
 
-    /**
-     * feature/calcom: troca de senha preservada, mas comparando o hash PBKDF2 do
-     * feature/teste-all em vez de texto puro (PasswordHashService.verify).
-     */
     public void atualizarPasswd(AtualizarSenhaRequestDTO dto, Integer id){
         Vendedor vendedor = buscar(id);
         if (!passwordHash.verify(dto.getSenhaAtual(), vendedor.getSenha())){

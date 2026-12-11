@@ -3,7 +3,6 @@ package com.leadway.service;
 import com.leadway.dto.request.CadastroLeadRequestDTO;
 import com.leadway.entity.*;
 import com.leadway.exception.LeadNaoEncontradoException;
-import com.leadway.exception.LeadVazioException;
 import com.leadway.exception.VendedorNaoEncontradoException;
 import com.leadway.mapper.CadastroLeadMapper;
 import com.leadway.repository.*;

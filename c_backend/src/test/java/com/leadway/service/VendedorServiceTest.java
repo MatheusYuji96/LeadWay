@@ -7,7 +7,6 @@ import com.leadway.entity.Cargo;
 import com.leadway.entity.Vendedor;
 import com.leadway.exception.EmailJaCadastradoException;
 import com.leadway.exception.VendedorNaoEncontradoException;
-import com.leadway.mapper.VendedorMapper;
 import com.leadway.repository.CargoRepository;
 import com.leadway.repository.LeadRepository;
 import com.leadway.repository.VendedorRepository;
@@ -20,6 +19,8 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,6 +42,59 @@ class VendedorServiceTest {
 
     @InjectMocks
     VendedorService vendedorService;
+
+    @Nested
+    @DisplayName("Teste de listagem por termo")
+    public class ListagemPorTermoTest{
+
+        @Test
+        @DisplayName("Fornecer um termo válido resultará em uma listagem filtrada")
+        void fornecerUmTermoVálidoResultaraEmUmaListagemFiltradaTest(){
+
+            String termo = "João";
+            Vendedor vendedor = new Vendedor();
+            vendedor.setNome("João Paulo");
+            List<Vendedor> lista = List.of(vendedor);
+
+            Mockito.when(vendedorRepository.findByFiltros(termo)).thenReturn(lista);
+            List<Vendedor> resultado = vendedorService.listarPorFiltro(termo);
+
+            assertEquals(1, resultado.size());
+            assertSame(vendedor, resultado.getFirst());
+            Mockito.verify(vendedorRepository).findByFiltros(termo);
+        }
+    }
+
+    @Nested
+    @DisplayName("Teste de busca por ID")
+    public class BuscarPorIDTest{
+
+        @Test
+        @DisplayName("Informar ID de vendedor existente deve fazer a busca corretamente")
+        void informarIDdeVendedorExistenteDeveFazerBuscaCorretamenteTest(){
+
+            Integer id = 2;
+            Vendedor vendedor = new Vendedor();
+            vendedor.setId(id);
+
+            Mockito.when(vendedorRepository.findById(id)).thenReturn(Optional.of(vendedor));
+
+            Vendedor buscado = vendedorService.buscar(id);
+
+            assertEquals(2, buscado.getId());
+        }
+
+        @Test
+        @DisplayName("Informar ID inexistente deve lançar VendedorNaoLocalizadoException")
+        void informarIDInexistenteDeveLancarVendedorNaoLocalizadoExceptionTest(){
+
+            Integer id = 9;
+
+            Mockito.when(vendedorRepository.findById(id)).thenReturn(Optional.empty());
+
+            assertThrows(VendedorNaoEncontradoException.class, () -> vendedorService.buscar(id));
+        }
+    }
 
     @Nested
     @DisplayName("Teste de cadastro de vendedor")

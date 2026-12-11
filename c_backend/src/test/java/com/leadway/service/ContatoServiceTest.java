@@ -2,12 +2,9 @@ package com.leadway.service;
 
 import com.leadway.dto.request.AtualizarContatoRequestDTO;
 import com.leadway.dto.request.ContatoRequestDTO;
-import com.leadway.entity.Cargo;
 import com.leadway.entity.Contato;
 import com.leadway.entity.Lead;
-import com.leadway.exception.ContatoNaoExistenteException;
-import com.leadway.exception.EmailJaCadastradoException;
-import com.leadway.mapper.ContatoMapper;
+import com.leadway.exception.*;
 import com.leadway.repository.ContatoRepository;
 import com.leadway.repository.LeadRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,6 +32,31 @@ class ContatoServiceTest {
 
     @InjectMocks
     ContatoService contatoService;
+
+    @Nested
+    @DisplayName("Teste de listagem por termo")
+    public class ListagemPorTermoTest {
+
+        @Test
+        @DisplayName("Fornecer um termo válido resultará em uma listagem filtrada")
+        void fornecerUmTermoVálidoResultaraEmUmaListagemFiltradaTest() {
+
+            Integer leadId = 2;
+            String termo = "Pedro";
+            Contato contato = new Contato();
+            contato.setNome("Pedro Henrique");
+            List<Contato> lista = List.of(contato);
+
+            Mockito.when(contatoRepository.findByFiltros(termo, leadId)).thenReturn(lista);
+
+            List<Contato> resultado = contatoService.listarPorFiltro(termo, leadId);
+
+            assertEquals(1, resultado.size());
+            assertSame(contato, resultado.getFirst());
+            Mockito.verify(contatoRepository).findByFiltros(termo, leadId);
+        }
+
+    }
 
     @Nested
     @DisplayName("Teste de cadastro de contato")
@@ -74,6 +97,20 @@ class ContatoServiceTest {
             Mockito.when(contatoRepository.existsByEmailIgnoreCase(dto.getEmail())).thenReturn(true);
 
             assertThrows(EmailJaCadastradoException.class, () -> contatoService.salvar(dto));
+            Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any());
+        }
+
+        @Test
+        @DisplayName("Informar ID de lead inexistente deve lançar LeadNaoEncontradoException")
+        void informarIDdeLeadInexistenteDeveLancarLeadNaoEncontradoExceptionTest(){
+
+            Integer leadId = 3;
+            ContatoRequestDTO dto = new ContatoRequestDTO();
+            dto.setLeadId(leadId);
+
+            Mockito.when(leadRepository.findById(dto.getLeadId())).thenReturn(Optional.empty());
+
+            assertThrows(LeadNaoEncontradoException.class, () -> contatoService.salvar(dto));
             Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any());
         }
     }
@@ -137,6 +174,72 @@ class ContatoServiceTest {
             assertThrows(ContatoNaoExistenteException.class, () -> contatoService.renovar(leadId, id, dto));
             Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any());
         }
+
+        @Test
+        @DisplayName("Informar ID de lead diferente do cadastrado no contato deve lançar LeadDiferenteException")
+        void informarIDdeLeadDiferenteDoCadastradoNoContatoDeveLancarLeadDiferenteExceptionTest(){
+
+            Integer id = 2;
+            Integer leadIdCorreto = 3;
+            Integer leadIdErrado = 6;
+            Lead lead = new Lead();
+            lead.setId(leadIdCorreto);
+            Contato contato = new Contato();
+            contato.setLead(lead);
+            AtualizarContatoRequestDTO dto = new AtualizarContatoRequestDTO();
+
+            Mockito.when(contatoRepository.findById(id)).thenReturn(Optional.of(contato));
+
+            assertThrows(LeadDiferenteException.class, () -> contatoService.renovar(leadIdErrado, id, dto));
+
+            Mockito.verify(contatoRepository).findById(id);
+            Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any(Contato.class));
+        }
+
+        @Test
+        @DisplayName("Atualizar contato com lead inativo no momento deve lançar InativoException")
+        void atualizarContatoComLeadInativoNoMomentoDeveLancarInativoExceptionTest(){
+
+            Integer id = 2;
+            Integer leadId = 3;
+            Lead lead = new Lead();
+            lead.setId(leadId);
+            lead.setAtivo(false);
+            Contato contato = new Contato();
+            contato.setLead(lead);
+            AtualizarContatoRequestDTO dto = new AtualizarContatoRequestDTO();
+
+            Mockito.when(contatoRepository.findById(id)).thenReturn(Optional.of(contato));
+
+            assertThrows(InativoException.class, () -> contatoService.renovar(leadId, id, dto));
+
+            Mockito.verify(contatoRepository).findById(id);
+            Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any(Contato.class));
+        }
+
+        @Test
+        @DisplayName("Informar e-mail já existente deve lançar EmailJaCadastradoException")
+        void informarEmailJaExistenteDeveLancarEmailJaCadastradoExceptionTest(){
+
+            AtualizarContatoRequestDTO dto = new AtualizarContatoRequestDTO();
+            dto.setEmail("igual@email.com");
+            Integer id = 2;
+            Integer leadId = 3;
+            Lead lead = new Lead();
+            lead.setId(leadId);
+            Contato contato = new Contato();
+            contato.setEmail("antigo@email.com");
+            contato.setLead(lead);
+
+            Mockito.when(contatoRepository.findById(id)).thenReturn(Optional.of(contato));
+            Mockito.when(contatoRepository.existsByEmailIgnoreCase(dto.getEmail())).thenReturn(true);
+
+            assertThrows(EmailJaCadastradoException.class, () -> contatoService.renovar(leadId, id, dto));
+
+            Mockito.verify(contatoRepository).findById(id);
+            Mockito.verify(contatoRepository).existsByEmailIgnoreCase("igual@email.com");
+            Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any(Contato.class));
+        }
     }
 
     @Nested
@@ -172,8 +275,8 @@ class ContatoServiceTest {
         }
 
         @Test
-        @DisplayName("")
-        void informarIDdeContatoInexistenteDeveLancarExcecaoTest(){
+        @DisplayName("Informar ID de contato inexistente deve lançar ContatoNaoExistenteException")
+        void informarIDdeContatoInexistenteDeveLancarContatoNaoExistenteExceptionTest(){
 
             Integer id = 4;
             Integer leadId = 2;
@@ -184,6 +287,7 @@ class ContatoServiceTest {
 
             Mockito.verify(contatoRepository, Mockito.never()).save(Mockito.any());
         }
+    }
 
         @Nested
         @DisplayName("Testes de apagamento de contato")
@@ -215,5 +319,4 @@ class ContatoServiceTest {
                 Mockito.verify(contatoRepository, Mockito.never()).deleteById(id);
             }
         }
-    }
 }
